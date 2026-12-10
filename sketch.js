@@ -1,33 +1,24 @@
 let ants = [];
-let mants = 2;
+let mants = 1;
 let r = 15; //size of the ants
 let distTarget = r; //distance target
-let ant;
-let hunt = [];
+let ant; //constructor
+let hunt = []; 
 let hunted = 0;
 let s = 15; //size of the prey
-let prey;
-let cx = 200;
-let cy = 300;
-let spdX = 1;
-let spdY = 1;
-let target;
+let prey; //constructor
 let startx = 500;
 let starty = 230;
 let stsizex = 120;
 let stsizey = 50;
 //images
 let img;
-//replace or remove start image
-let stimg;
 let crimg;
 //GUI
 let gui;
 //game state variables
 let start = 0;
 let gameover = 0;
-//title colors
-let hu = 360;
 let clack = false;
 let sending = false;
 let foodStore = 5;
@@ -52,8 +43,6 @@ async function setup() {
     hunt.push(new Prey(x, y, s));
   }
 
-  //add new start screen at some point?
-  stimg = await loadImage("StartScreen.png");
   img = await loadImage("snow-text.jpg");
   crimg = await loadImage("creature3.PNG");
 }
@@ -62,7 +51,6 @@ function draw() {
   gui.textFont("Georgia");
 
   if (start < 1) {
-    //background(stimg);
     background(80);
     textAlign(CENTER);
     push();
@@ -83,8 +71,6 @@ function draw() {
     text("Click again to get them to stop following", 500, 400);
     text("Help the critters hunt food", 500, 440);
     text("But make sure they go back home before they pass out", 500, 480);
-    text("Disclaimer: this is the version with the bug, hopefully I will find a fix", 500, 530);
-    text("only one critter can sucessfully hunt, also the game breaks sometimes", 500, 570);
     pop();
   } else {
     if (ants.length < 1){
@@ -133,9 +119,11 @@ function draw() {
 
     }
 
-    for (let i = 0; i < hunt.length; i += 1) {
+
+    for (let i = hunt.length - 1; i >= 0; i -= 1) {
       hunt[i].show();
       hunt[i].move();
+      hunt[i].updateDistAnts(ants);
       hunt[i].touch();
 
       if (hunt[i].eated()) {
@@ -145,15 +133,6 @@ function draw() {
         gui.text("Food:" + foodStore,20,35);
         gui.text("Critters:" + ants.length,185,35);
       }
-
-      //THIS is the problem area but I do not know how to fix it. Seems to only be checking distance to one critter at a time, but it's hard to figure out how to get it to check all of them at once. 
-      for (let a = 0; a < ants.length; a += 1) {
-       if (hunt.length > 0){
-        hunt[i].distAnts = dist(ants[a].x, ants[a].y, hunt[i].prx, hunt[i].pry);
-       } else{}
-      }
-
-      // console.log(ants[1].x);
 
     }
 
@@ -177,9 +156,17 @@ function draw() {
     }
 
      if (preyTimer < 0){
-      preyTimer = random(300,600);
-      hunted += 1;
-      hunt.push(new Prey(random(-300,-20), random(0,700), s));
+      if (ants.length > 2){
+        preyTimer = random(200,500);
+        hunted += 2;
+        hunt.push(new Prey(random(-300,-20), random(0,700), s));
+        hunt.push(new Prey(random(-300,-20), random(0,700), s));
+      } else {
+        preyTimer = random(400,800);
+        hunted += 2;
+        hunt.push(new Prey(random(-300,-20), random(0,700), s));
+        hunt.push(new Prey(random(-300,-20), random(0,700), s));
+      }
     } else {
       preyTimer = preyTimer - 1;
     }
@@ -192,8 +179,6 @@ function draw() {
     image(gui, 0, 0);
    }
   }
-
-// console.log(babyTimer);
 }
 
 function mousePressed() {
@@ -215,9 +200,7 @@ function mousePressed() {
     ) {
       start -= 1;
       gameover = 0;
-
       gui.clear();
-      mants = 2;
       foodStore = 5;
       babyTimer = 800;
       preyTimer = 100;
@@ -226,6 +209,7 @@ function mousePressed() {
       let y = random(height);
       ants.push(new Ant(x, y, r, distTarget));
       }
+      hunt.length = 0
      }
     }
 
@@ -513,13 +497,13 @@ class Ant {
 }
 
 class Prey {
-  constructor(x, y, s,distAnts) {
+  constructor(x, y, s) {
     this.side = floor(random(2));
     this.prx = random(-300,-20);
     this.pry = random(0, 700);
     this.s = s;
     this.pspeed = random(0.3,1.5);
-    this.distAnts = distAnts;
+    this.distAnts = Infinity; // No nearby ant until we check.
 
     if (this.side == 1){
       this.prx = this.prx + 1400;
@@ -565,6 +549,18 @@ class Prey {
         this.prx = this.prx - this.pspeed;
       }
     }
+   }
+
+   updateDistAnts(ants){
+      // Start fresh each frame so an old distance doesn't stick around.
+      this.distAnts = Infinity;
+      for (let a = 0; a < ants.length; a += 1) {
+        let distance = dist(ants[a].x, ants[a].y, this.prx, this.pry);
+        // Keep the closest distance instead of always keeping the last one.
+        if (distance < this.distAnts) {
+          this.distAnts = distance;
+        }
+      }
    }
 
    touch(){
