@@ -1,0 +1,12 @@
+html, body {
+  margin: 0;
+  padding: 0;
+  text-align: center;
+  color: cyan;
+  background-color: black;
+}
+canvas {
+  margin: auto;
+  display: block;
+}
+
