@@ -217,6 +217,10 @@ function mousePressed() {
       gameover = 0;
 
       gui.clear();
+      mants = 2;
+      foodStore = 5;
+      babyTimer = 800;
+      preyTimer = 100;
       for (let i = 0; i < mants; i += 1) {
       let x = random(width);
       let y = random(height);
